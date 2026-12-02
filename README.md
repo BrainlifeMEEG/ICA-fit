@@ -1,153 +1,173 @@
-# ICA Fitting Report
+<h1 align="center">Setup and Fit ICA on Raw MEG/EEG Data</h1>
+
+<p align="center">
+  Fits an ICA decomposition to raw MEG/EEG data with MNE-Python, with optional pre-filtering, and outputs the ICA solution, component plots and an HTML QC report with EOG/ECG scores.
+</p>
+
+<p align="center">
+  <a href="https://github.com/brainlife/abcd-spec"><img src="https://img.shields.io/badge/ABCD_Spec-v1.1-green.svg" alt="ABCD Spec v1.1"></a>
+  <a href="https://doi.org/10.25663/brainlife.app.675"><img src="https://img.shields.io/badge/Brainlife-brainlife.app.675-blue.svg" alt="Run on brainlife.io"></a>
+  <a href="license.txt"><img src="https://img.shields.io/badge/License-AGPL--3.0-lightgrey.svg" alt="License"></a>
+</p>
+
+## At a glance
 
 <!-- brainlife-app:begin (generated from the App manifest; edit the manifest, not this block) -->
 
 > **Fits an ICA decomposition to raw MEG/EEG data with MNE-Python, with optional pre-filtering, and outputs the ICA solution, component plots and an HTML QC report with EOG/ECG scores.**
 
-Fits mne.preprocessing.ICA (fastica, picard or infomax) on the raw data, high/low-pass filtering a copy first when l_freq and h_freq are set, and plots component topographies and properties. When eog_ch/ecg_ch are given, the report shows which components correlate with EOG/ECG artifacts, but no component is removed. Use it before an ICA-apply App to remove ocular or cardiac artifacts.
+Fits `mne.preprocessing.ICA` (`fastica`, `infomax` or `picard`) on the raw data and saves the solution as `ica.fif`. When both `l_freq` and `h_freq` are set, the loaded data are band-pass filtered in memory first (the filtered data are not saved); `picks` restricts the fit to one channel type and `decim` fits on every Nth sample to save time. The App plots component topographies and properties, computes the explained variance per channel type, and writes an HTML QC report and a `product.json` embedding the component images. When `eog_ch`/`ecg_ch` are given, the report shows which components correlate with EOG/ECG artifacts, but no component is removed (the saved ICA carries no exclusions). Use it before the `ICA-apply` App to remove ocular or cardiac artifacts.
 
 | | |
 |---|---|
-| 📥 **Inputs** | `neuro/meeg/mne/raw` |
-| 📤 **Outputs** | `neuro/meeg/mne/ica` · `generic/image/png` · `report/html` |
-| 🐳 **Container** | `brainlifemeeg/mne:1.12.1` |
-| ⚙️ **Resources** | 4 CPUs · 32 GB memory |
-| 🔗 **Run it** | [doi.org/10.25663/brainlife.app.675](https://doi.org/10.25663/brainlife.app.675) |
+| **Inputs** | `neuro/meeg/mne/raw` |
+| **Outputs** | `neuro/meeg/mne/ica` · `generic/image/png` · `report/html` |
+| **Container** | `brainlifemeeg/mne:1.12.1` |
+| **Resources** | 4 CPUs · 32 GB memory · 2 h walltime |
+| **Run it** | [doi.org/10.25663/brainlife.app.675](https://doi.org/10.25663/brainlife.app.675) |
 
-#### 📥 Inputs
+#### Inputs
 
 | Input | Datatype | Required | Description |
 |---|---|---|---|
-| `fif` | `neuro/meeg/mne/raw` | yes | Continuous MEG/EEG data in MNE raw .fif format. |
+| `mne` | `neuro/meeg/mne/raw` | yes | Continuous MEG/EEG data in MNE raw `.fif` format, to decompose with ICA. |
 
-#### 📤 Outputs
+#### Outputs
 
 | Output | Datatype | Description |
 |---|---|---|
-| `out_dir` | `neuro/meeg/mne/ica` | Fitted ICA decomposition (ica.fif). |
-| `out_figs` | `generic/image/png` | Topographic plot of the first ICA components and property plots of selected components (PNG). |
-| `out_report` | `report/html` | HTML QC report with the ICA decomposition, component properties and EOG/ECG scores. |
+| `out_dir` | `neuro/meeg/mne/ica` | Fitted ICA decomposition (`ica.fif`). |
+| `out_figs` | `generic/image/png` | Topographic plot of the first 20 components (`components_topo.png`) and property plots of the selected components (`component_NN.png`). |
+| `out_report` | `report/html` | HTML QC report with the ICA decomposition, component properties and EOG/ECG scores (`report.html`). |
 
 <details>
-<summary><b>⚙️ Parameters</b> (14)</summary>
+<summary><b>Parameters</b> (14)</summary>
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `n_components` | number |  | Number of principal components (from the pre-whitening PCA step) that are passed to the ICA algorithm during fitting. |
-| `l_freq` | number |  | Low frequency cut-off for (recommended) high-pass filtering before ICA. default is None (no high-pass filtering), but it is advisable to high-pass filter the data for best ICA decomposition. Notice: the filtered data is not saved. You have to use the filtering app if you want to use filtered data subsequently. |
-| `h_freq` | number |  | High frequency cut-off for low-pass filtering before ICA. default is None (no low-pass filtering). Notice: the filtered data is not saved. You have to use the filtering app if you want to use filtered data subsequently. |
-| `method` | string | `fastica` | The ICA method to use in the fit method. Use the fit_params argument to set additional parameters. Specifically, if you want Extended Infomax, set method='infomax' and fit_params=dict(extended=True) (this also works for method='picard'). Defaults to 'fastica'. |
-| `noise_cov` | string |  | Noise covariance used for pre-whitening. If None (default), channels are scaled to unit variance (“z-standardized”) as a group by channel type prior to the whitening by PCA. |
-| `random_state` | number |  | A seed for the NumPy random number generator (RNG). If None (default), the seed will be obtained from the operating system (see RandomState for details), meaning it will most likely produce different output every time this function or method is run. To achieve reproducible results, pass a value here to explicitly initialize the RNG with a defined state. |
-| `max_iter` | string | `auto` | Maximum number of iterations during fit. If 'auto', it will set maximum iterations to 1000 for 'fastica' and to 500 for 'infomax' or 'picard'. The actual number of iterations it took ICA.fit() to complete will be stored in the n_iter_ attribute. |
-| `allow_ref_meg` | boolean | `false` | Allow ICA on MEG reference channels. Defaults to False. |
-| `eog_ch` | string |  | EOG channel to be used to detect EOG events, create epochs and overlay with the same epochs after rejecting ICA components highly correlated with the channel. If no channel is provided, MNE will try to guess, and issue an error if no EOG channel is found. |
-| `ecg_ch` | string |  | ECG channel to be used to detect ECG events, create epochs and overlay with the same epochs after rejecting ICA components highly correlated with the channel. If no channel is provided, MNE will try to guess, and issue an error if no ECG channel is found. |
-| `picks_to_plot` | string |  | Indices of the independent components (ICs) to visualize. If an integer, represents the index of the IC to pick. Multiple ICs can be selected using a list of int or a slice. The indices are 0-indexed, so picks=1 will pick the second IC: ICA001. None will pick the first 5 components. |
-| `fit_params` | string |  | Additional parameters passed to the ICA estimator as specified by method. Allowed entries are determined by the various algorithm implementations: see FastICA, picard(), infomax(). |
-| `decim` | number |  | Decimation factor applied only during ICA fitting (ica.fit(raw, decim=N) -- every Nth sample is used to fit, full-resolution data is unaffected everywhere else). Speeds up fitting substantially with little accuracy cost, since ICA components are spatial patterns, not fine temporal detail. If None (default), no decimation. |
-| `picks` | string |  | Channels the ICA is fit on: 'meg', 'mag', 'grad' or 'eeg'. If empty (default), every data channel (MEG + EEG) not marked bad is used. Restricting the fit to one channel type keeps channels of the other types, which may contain unmarked bad channels, from taking components. |
+| `n_components` | number | `20` (blank: `None`) | Number of principal components (from the pre-whitening PCA step) passed to the ICA algorithm: a whole number of components, or a fraction of explained variance to keep (e.g. `0.999`). A blank value passes `None`, MNE's own default. The registered form is blank by default, so on brainlife.io this is `None` unless you enter a value; `20` applies only when the key is absent from `config.json` (e.g. local runs). |
+| `l_freq` | number | `None` | Low cut-off (Hz) of the band-pass filter applied to the loaded data before fitting. Filtering happens only when both `l_freq` and `h_freq` are set; the filtered data is not saved. |
+| `h_freq` | number | `None` | High cut-off (Hz) of the band-pass filter applied before fitting (see `l_freq`). |
+| `method` | enum | `fastica` | ICA algorithm passed to `ICA(method=...)`: `fastica`, `infomax` or `picard`. Use `fit_params` for extended-Infomax/Picard options. |
+| `noise_cov` | string | `None` | Noise covariance for pre-whitening, passed unchanged to `ICA(noise_cov=...)`, which expects an MNE `Covariance` object: a file path is not loaded by this App, so leave it blank (channels are then z-standardized by type). |
+| `random_state` | number | `42` (blank: `None`) | Seed of the random number generator, for reproducible fits. A blank value passes `None` (unseeded: results can differ between runs). The registered form is blank by default, so on brainlife.io fits are unseeded unless you enter a seed; `42` applies only when the key is absent from `config.json` (e.g. local runs). |
+| `max_iter` | string (`auto`) or number | `auto` | Maximum number of iterations during the fit. `auto` lets MNE use 1000 for `fastica` and 500 for `infomax`/`picard`. A blank value also gives `auto`. The registered type is string, so on brainlife.io a numeric entry arrives as a string and MNE rejects it (only `auto` is accepted); a whole number works only in a local `config.json`. |
+| `allow_ref_meg` | boolean | `false` | Allow ICA on MEG reference channels. |
+| `eog_ch` | string | `None` | EOG channel name used to preview EOG artifact components in this App's own report (`find_bads_eog`). Blank: no EOG preview. No component is excluded. |
+| `ecg_ch` | string | `None` | ECG channel name used to preview ECG artifact components in this App's own report (`find_bads_ecg`). Blank: no ECG preview. No component is excluded. |
+| `picks_to_plot` | number | `5` | Number of components (the first N, capped at the number fitted) for which detailed property plots are saved. A blank value gives 5. The registered type is string, so on brainlife.io a non-blank entry arrives as a string and fails (`TypeError`); leave it blank there. A number works only in a local `config.json`. |
+| `fit_params` | object | `None` | Extra options for the ICA estimator (`FastICA`, `picard()`, `infomax()`), as a JSON object passed unchanged to `ICA(fit_params=...)`; MNE rejects a plain string. The registered type is string, so this is usable only in a local `config.json`; leave it blank on brainlife.io. |
+| `decim` | number | `None` | Decimation factor applied only during fitting (`ica.fit(raw, decim=N)`): every Nth sample is used to fit, while the saved ICA and all other data are unaffected. Blank: no decimation. |
+| `picks` | enum | `None` (all data channels) | Channels the ICA is fit on (`ica.fit(raw, picks=...)`): `meg`, `mag`, `grad` or `eeg`. Blank keeps MNE's default, every data channel (MEG + EEG) not marked bad; restricting the fit to one channel type keeps channels of the other types, which may contain unmarked bad channels, from taking components. Any other value is an error. |
 
 </details>
 
-📚 **References used by this App:**
-- Hayashi S, Caron BA, Heinsfeld AS, et al. brainlife.io: a decentralized and open-source cloud platform to support neuroscience research. Nat Methods 21:809-813 (2024). [doi:10.1038/s41592-024-02237-2](https://doi.org/10.1038/s41592-024-02237-2)
-- Gramfort A, et al. MEG and EEG data analysis with MNE-Python. Front Neurosci 7:267 (2013). [doi:10.3389/fnins.2013.00267](https://doi.org/10.3389/fnins.2013.00267)
-
 <!-- brainlife-app:end -->
 
-[![Run on Brainlife.io](https://img.shields.io/badge/Brainlife-bl.app.675-blue.svg)](https://doi.org/10.25663/brainlife.app.675)
+## Running the App
 
-## Description
+### On brainlife.io
 
-This Brainlife.io app computes an Independent Component Analysis (ICA) decomposition on MEG/EEG raw data using MNE-Python's `mne.preprocessing.ICA`. The app fits an ICA model to the raw data (with optional high/low-pass filtering applied only for the fit), computes explained-variance diagnostics, and previews EOG/ECG artifact components for quality control. Component exclusion itself is not performed here — it is the job of the downstream `ICA-apply` app.
+1. Open the App at [doi.org/10.25663/brainlife.app.675](https://doi.org/10.25663/brainlife.app.675).
+2. Select the continuous raw MEG/EEG data (`neuro/meeg/mne/raw`) as the `mne` input.
+3. Optionally set `l_freq`/`h_freq` to filter the data before fitting (high-pass filtering is recommended for a good decomposition), `picks` to fit on one channel type, and `eog_ch`/`ecg_ch` to preview EOG/ECG artifact components in the report.
+4. Adjust `n_components`, `method`, `max_iter`, `decim` and the other advanced parameters as needed, then press **Execute**.
+5. The App saves the fitted ICA (`ica.fif`, `neuro/meeg/mne/ica`), the component figures (`generic/image/png`) and the HTML QC report (`report/html`) to the project.
 
-The app generates:
-- The fitted ICA decomposition (`ica.fif`)
-- A topographic plot of the ICA components
-- Detailed property plots for a selectable number of components
-- An HTML QC report with the ICA decomposition, component properties, and EOG/ECG scores
-- A `product.json` summarizing the fit and embedding the component images
+### Locally
 
-## Inputs
+Needs Singularity/Apptainer, which runs the `brainlifemeeg/mne:1.12.1` image named in `main`.
 
-- **`mne`** (`neuro/meeg/mne/raw`): continuous MEG/EEG raw data to decompose with ICA (required)
+1. Clone the App with its `brainlife_utils` submodule:
+   ```bash
+   git clone --recurse-submodules --branch v1.0 https://github.com/BrainlifeMEEG/ICA-fit.git
+   cd ICA-fit
+   ```
+2. Create `config.json` with the input key and the parameters (blank values mean "not set"; see Configuration Parameters):
+   ```json
+   {
+     "mne": "/path/to/sub-01_task-example_raw.fif",
+     "n_components": 15,
+     "method": "fastica",
+     "max_iter": "auto",
+     "l_freq": 1.0,
+     "h_freq": 80.0,
+     "picks": "",
+     "picks_to_plot": 5,
+     "eog_ch": "",
+     "ecg_ch": ""
+   }
+   ```
+3. Run it:
+   ```bash
+   bash main
+   ```
+   The outputs are written to `out_dir/`, `out_figs/`, `out_report/` and `product.json` in the current directory.
 
-## Outputs
-
-- **`out_dir/ica.fif`**: fitted ICA decomposition object
-- **`out_figs/components_topo.png`**: topographic plot of the first 20 ICA components
-- **`out_figs/component_NN.png`**: detailed property plot for each of the selected components
-- **`out_report/report.html`**: QC report with the ICA decomposition, component properties, and EOG/ECG correlation scores
-- **`product.json`**: summary of the fit (explained variance, detected EOG/ECG components) with the component images embedded
+With MNE-Python installed in your own environment, `python3 main.py` runs the same script directly.
 
 ## Configuration Parameters
 
+The input `mne` is described under Inputs above. Blank values in `config.json` are read as `None`.
+
 | key | type | default | description |
 |---|---|---|---|
-| `n_components` | number | `None` | Number of principal components (from the pre-whitening PCA step) passed to the ICA algorithm during fitting. Can be an integer count or a float fraction of explained variance to keep (e.g. `0.999`). `None` lets MNE's `ICA` use its own default. |
-| `l_freq` | number | `None` | Low frequency cut-off for optional high-pass filtering of the raw data before ICA. Filtering is only applied if both `l_freq` and `h_freq` are set; the filtered data itself is not saved. |
-| `h_freq` | number | `None` | High frequency cut-off for optional filtering before ICA (see `l_freq`). |
-| `method` | string | `"fastica"` | ICA method passed to `ICA(method=...)` (`'fastica'`, `'picard'`, `'infomax'`, etc.). Use `fit_params` for extended-Infomax/Picard options. |
-| `noise_cov` | string | `None` | Optional noise covariance used for pre-whitening. If unset, channels are z-standardized by type instead. |
-| `random_state` | number | `None` | Seed for the NumPy random number generator, for reproducible fits. |
-| `max_iter` | string | `"auto"` | Maximum number of iterations during fit. `'auto'` sets 1000 for `'fastica'` and 500 for `'infomax'`/`'picard'`. |
+| `n_components` | number | `20` (blank: `None`) | Number of principal components (from the pre-whitening PCA step) passed to the ICA algorithm: a whole number of components, or a fraction of explained variance to keep (e.g. `0.999`). A blank value passes `None`, MNE's own default. The registered form is blank by default, so on brainlife.io this is `None` unless you enter a value; `20` applies only when the key is absent from `config.json` (e.g. local runs). |
+| `l_freq` | number | `None` | Low cut-off (Hz) of the band-pass filter applied to the loaded data before fitting. Filtering happens only when both `l_freq` and `h_freq` are set; the filtered data is not saved. |
+| `h_freq` | number | `None` | High cut-off (Hz) of the band-pass filter applied before fitting (see `l_freq`). |
+| `method` | enum | `fastica` | ICA algorithm passed to `ICA(method=...)`: `fastica`, `infomax` or `picard`. Use `fit_params` for extended-Infomax/Picard options. |
+| `noise_cov` | string | `None` | Noise covariance for pre-whitening, passed unchanged to `ICA(noise_cov=...)`, which expects an MNE `Covariance` object: a file path is not loaded by this App, so leave it blank (channels are then z-standardized by type). |
+| `random_state` | number | `42` (blank: `None`) | Seed of the random number generator, for reproducible fits. A blank value passes `None` (unseeded: results can differ between runs). The registered form is blank by default, so on brainlife.io fits are unseeded unless you enter a seed; `42` applies only when the key is absent from `config.json` (e.g. local runs). |
+| `max_iter` | string (`auto`) or number | `auto` | Maximum number of iterations during the fit. `auto` lets MNE use 1000 for `fastica` and 500 for `infomax`/`picard`. A blank value also gives `auto`. The registered type is string, so on brainlife.io a numeric entry arrives as a string and MNE rejects it (only `auto` is accepted); a whole number works only in a local `config.json`. |
 | `allow_ref_meg` | boolean | `false` | Allow ICA on MEG reference channels. |
-| `eog_ch` | string | `None` | EOG channel name (or index) used to preview EOG artifact components in this app's own report (does not exclude components). |
-| `ecg_ch` | string | `None` | ECG channel name (or index) used to preview ECG artifact components in this app's own report (does not exclude components). |
-| `picks_to_plot` | number | `5` | Number of components to generate detailed property plots for. `None`/unset defaults to the first 5 fitted components. |
-| `fit_params` | string | `None` | Additional parameters passed to the ICA estimator (`FastICA`, `picard()`, `infomax()`), as a dict. |
-| `decim` | number | `None` | Decimation factor applied only during fitting (`ica.fit(raw, decim=N)`): every Nth sample is used to fit, while the saved ICA solution and all other data are unaffected. `None` (default) means no decimation. |
-| `picks` | string | `""` | Channels the ICA is fit on (`ica.fit(raw, picks=...)`): `meg`, `mag`, `grad` or `eeg`. Empty/unset keeps MNE's default, every data channel (MEG + EEG) not marked bad. Restricting the fit to one channel type keeps channels of the other types, which may contain unmarked bad channels, from taking components. Any other value is an error. |
-
-## Usage
-
-### Running on Brainlife.io
-
-1. Select your MEG/EEG raw `.fif` dataset as the `mne` input.
-2. Optionally set `l_freq`/`h_freq` to high/low-pass filter the data before fitting (recommended for best ICA decomposition).
-3. Optionally set `eog_ch`/`ecg_ch` to preview automatically detected EOG/ECG artifact components in the report.
-4. Adjust `n_components`, `method`, `max_iter`, `decim`, and the other advanced parameters as needed.
-5. Submit the process.
-
-### Local Testing
-
-```bash
-# Edit config.json to point "mne" at a real raw .fif file, then:
-python main.py
-```
+| `eog_ch` | string | `None` | EOG channel name used to preview EOG artifact components in this App's own report (`find_bads_eog`). Blank: no EOG preview. No component is excluded. |
+| `ecg_ch` | string | `None` | ECG channel name used to preview ECG artifact components in this App's own report (`find_bads_ecg`). Blank: no ECG preview. No component is excluded. |
+| `picks_to_plot` | number | `5` | Number of components (the first N, capped at the number fitted) for which detailed property plots are saved. A blank value gives 5. The registered type is string, so on brainlife.io a non-blank entry arrives as a string and fails (`TypeError`); leave it blank there. A number works only in a local `config.json`. |
+| `fit_params` | object | `None` | Extra options for the ICA estimator (`FastICA`, `picard()`, `infomax()`), as a JSON object passed unchanged to `ICA(fit_params=...)`; MNE rejects a plain string. The registered type is string, so this is usable only in a local `config.json`; leave it blank on brainlife.io. |
+| `decim` | number | `None` | Decimation factor applied only during fitting (`ica.fit(raw, decim=N)`): every Nth sample is used to fit, while the saved ICA and all other data are unaffected. Blank: no decimation. |
+| `picks` | enum | `None` (all data channels) | Channels the ICA is fit on (`ica.fit(raw, picks=...)`): `meg`, `mag`, `grad` or `eeg`. Blank keeps MNE's default, every data channel (MEG + EEG) not marked bad; restricting the fit to one channel type keeps channels of the other types, which may contain unmarked bad channels, from taking components. Any other value is an error. |
 
 ## Technical Details
 
-- Uses MNE-Python's `ICA` class for decomposition.
-- Previews EOG and ECG artifact components via correlation analysis (`find_bads_eog`/`find_bads_ecg`); exclusion is performed downstream by `ICA-apply`.
+- Uses MNE-Python's `ICA` class for the decomposition.
+- Previews EOG and ECG artifact components via correlation analysis (`find_bads_eog`/`find_bads_ecg`) in this App's own report; the ICA is saved before any of them is marked, so exclusion is performed downstream by `ICA-apply`.
 - Generates an interactive QC report using `mne.Report`.
-- Explained variance ratios are computed per channel type for diagnostic purposes.
+- Explained variance ratios are computed per channel type for diagnostic purposes and logged to `product.json`; for recordings longer than 5 minutes they are computed on a resampled copy.
 - Results are compatible with `ICA-apply` for component exclusion.
+
+## Citing
+
+If you use this App, please cite it, the software it builds on and brainlife.io:
+
+- Setup and Fit ICA on Raw MEG/EEG Data. brainlife.io App. [doi:10.25663/brainlife.app.675](https://doi.org/10.25663/brainlife.app.675)
+- Gramfort A, et al. MEG and EEG data analysis with MNE-Python. Front Neurosci 7(267):1-13 (2013). [doi:10.3389/fnins.2013.00267](https://doi.org/10.3389/fnins.2013.00267)
+- Hayashi S, Caron BA, Heinsfeld AS, et al. brainlife.io: a decentralized and open-source cloud platform to support neuroscience research. *Nature Methods* 21:809–813 (2024). [doi:10.1038/s41592-024-02237-2](https://doi.org/10.1038/s41592-024-02237-2)
+- Avesani P, McPherson B, Hayashi S, et al. The open diffusion data derivatives, brain data upcycling via integrated publishing of derivatives and reproducible open cloud services. *Scientific Data* 6:69 (2019). [doi:10.1038/s41597-019-0073-y](https://doi.org/10.1038/s41597-019-0073-y)
 
 ## Authors
 
-- Saeed Zahran (https://github.com/saeedzahranutc)
+- Saeed Zahran (https://github.com/zahransa)
 - Maximilien Chaumon (https://github.com/dnacombo)
 
-## Citations
+## Funding
 
-We kindly ask that you cite the following articles when publishing papers and code using this app:
+[![Wellcome-226486/Z/22/Z](https://img.shields.io/badge/Wellcome-226486%2FZ%2F22%2FZ-purple.svg)](https://wellcome.org/)
+[![NIH-NINDS-U24NS140384](https://img.shields.io/badge/NIH_NINDS-U24NS140384-green.svg)](https://reporter.nih.gov/project-details/11261037)
+[![NIH-NINDS-UM1NS132207](https://img.shields.io/badge/NIH_NINDS-UM1NS132207-green.svg)](https://reporter.nih.gov/project-details/11411328)
+[![NIH-NIBIB-R01EB029272](https://img.shields.io/badge/NIH_NIBIB-R01EB029272-green.svg)](https://reporter.nih.gov/project-details/10262925)
+[![NIH-NIBIB-R01EB030896](https://img.shields.io/badge/NIH_NIBIB-R01EB030896-green.svg)](https://reporter.nih.gov/project-details/10428625)
+[![NIH-NIMH-R01MH126699](https://img.shields.io/badge/NIH_NIMH-R01MH126699-green.svg)](https://reporter.nih.gov/project-details/10460628)
+[![NIH-NIDCD-R01DC020088](https://img.shields.io/badge/NIH_NIDCD-R01DC020088-green.svg)](https://reporter.nih.gov/project-details/11140284)
+[![NSF-BCS-1734853](https://img.shields.io/badge/NSF_BCS-1734853-blue.svg)](https://www.nsf.gov/awardsearch/showAward?AWD_ID=1734853)
+[![NSF-BCS-2203524](https://img.shields.io/badge/NSF_BCS-2203524-blue.svg)](https://www.nsf.gov/awardsearch/showAward?AWD_ID=2203524)
+[![NSF-IIS-1636893](https://img.shields.io/badge/NSF_IIS-1636893-blue.svg)](https://www.nsf.gov/awardsearch/showAward?AWD_ID=1636893)
+[![NSF-OAC-2148729](https://img.shields.io/badge/NSF_OAC-2148729-blue.svg)](https://www.nsf.gov/awardsearch/showAward?AWD_ID=2148729)
+[![NSF-IIS-1912270](https://img.shields.io/badge/NSF_IIS-1912270-blue.svg)](https://www.nsf.gov/awardsearch/showAward?AWD_ID=1912270)
+[![NSF-IIS-2148700](https://img.shields.io/badge/NSF_IIS-2148700-blue.svg)](https://www.nsf.gov/awardsearch/showAward?AWD_ID=2148700)
+[![NSF-OAC-1916518](https://img.shields.io/badge/NSF_OAC-1916518-blue.svg)](https://www.nsf.gov/awardsearch/showAward?AWD_ID=1916518)
+[![ANR-20-NEUC-0004](https://img.shields.io/badge/ANR-20--NEUC--0004-orange.svg)](https://anr.fr/Project-ANR-20-NEUC-0004/)
 
-Hayashi, S., Caron, B.A., Heinsfeld, A.S. et al. brainlife.io: a decentralized and open-source cloud platform to support neuroscience research. Nat Methods 21, 809–813 (2024). https://doi.org/10.1038/s41592-024-02237-2
-
-Gramfort A, Luessi M, Larson E, Engemann DA, Strohmeier D, Brodbeck C, Goj R, Jas M, Brooks T, Parkkonen L, and Hämäläinen MS. MEG and EEG data analysis with MNE-Python. Frontiers in Neuroscience, 7(267):1–13, 2013. https://doi.org/10.3389/fnins.2013.00267
-
-## Funding Acknowledgement
-
-brainlife.io is publicly funded and for the sustainability of the project we kindly ask that you acknowledge the following funding sources:
-
-[![NSF-BCS-1734853](https://img.shields.io/badge/NSF_BCS-1734853-blue.svg)](https://nsf.gov/awardsearch/showAward?AWD_ID=1734853)
-[![NSF-BCS-1636893](https://img.shields.io/badge/NSF_BCS-1636893-blue.svg)](https://nsf.gov/awardsearch/showAward?AWD_ID=1636893)
-[![NSF-ACI-1916518](https://img.shields.io/badge/NSF_ACI-1916518-blue.svg)](https://nsf.gov/awardsearch/showAward?AWD_ID=1916518)
-[![NSF-IIS-1912270](https://img.shields.io/badge/NSF_IIS-1912270-blue.svg)](https://nsf.gov/awardsearch/showAward?AWD_ID=1912270)
-[![NIH-NIBIB-R01EB029272](https://img.shields.io/badge/NIH_NIBIB-R01EB029272-green.svg)](https://grantome.com/grant/NIH/R01-EB029272-01)
-[![NIH-NIBIB-R01EB030896](https://img.shields.io/badge/NIH_NIBIB-R01EB030896-green.svg)](https://grantome.com/grant/NIH/R01-EB030896-01)
+<sub>brainlife.io, which runs this App, is publicly funded by Wellcome, the U.S. National Institutes of Health and the U.S. National Science Foundation; acknowledging that support helps keep it running. These Apps were also supported by the French Agence Nationale de la Recherche (ANR-20-NEUC-0004).</sub>
 
 ## License
 
