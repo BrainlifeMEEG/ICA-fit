@@ -21,7 +21,7 @@ Fits `mne.preprocessing.ICA` (`fastica`, `infomax` or `picard`) on the raw data 
 | | |
 |---|---|
 | **Inputs** | `neuro/meeg/mne/raw` |
-| **Outputs** | `neuro/meeg/mne/ica` · `generic/image/png` · `report/html` |
+| **Outputs** | `neuro/meeg/mne/ica` · `report/html` |
 | **Container** | `brainlifemeeg/mne:1.12.1` |
 | **Resources** | 4 CPUs · 32 GB memory · 2 h walltime |
 | **Run it** | [doi.org/10.25663/brainlife.app.675](https://doi.org/10.25663/brainlife.app.675) |
@@ -37,7 +37,7 @@ Fits `mne.preprocessing.ICA` (`fastica`, `infomax` or `picard`) on the raw data 
 | Output | Datatype | Description |
 |---|---|---|
 | `out_dir` | `neuro/meeg/mne/ica` | Fitted ICA decomposition (`ica.fif`). |
-| `out_figs` | `generic/image/png` | Topographic plot of the first 20 components (`components_topo.png`) and property plots of the selected components (`component_NN.png`). |
+| `out_figs` | — | Topographic plot of the first 20 components (`components_topo.png`) and property plots of the selected components (`component_NN.png`); not archived, shown in `product.json`. |
 | `out_report` | `report/html` | HTML QC report with the ICA decomposition, component properties and EOG/ECG scores (`report.html`). |
 
 <details>
@@ -72,7 +72,7 @@ Fits `mne.preprocessing.ICA` (`fastica`, `infomax` or `picard`) on the raw data 
 2. Select the continuous raw MEG/EEG data (`neuro/meeg/mne/raw`) as the `mne` input.
 3. Optionally set `l_freq`/`h_freq` to filter the data before fitting (high-pass filtering is recommended for a good decomposition), `picks` to fit on one channel type, and `eog_ch`/`ecg_ch` to preview EOG/ECG artifact components in the report.
 4. Adjust `n_components`, `method`, `max_iter`, `decim` and the other advanced parameters as needed, then press **Execute**.
-5. The App saves the fitted ICA (`ica.fif`, `neuro/meeg/mne/ica`), the component figures (`generic/image/png`) and the HTML QC report (`report/html`) to the project.
+5. The App saves the fitted ICA (`ica.fif`, `neuro/meeg/mne/ica`) and the HTML QC report (`report/html`) to the project; the component figures are shown on the process page.
 
 ### Locally
 
