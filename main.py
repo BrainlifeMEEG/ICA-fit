@@ -312,7 +312,7 @@ if fs:
                        caption=component_captions, section='ICA Decomposition')
 for f in fs:
     plt.close(f)
-report.save(os.path.join('out_report', 'report.html'), overwrite=True, verbose=False)
+report.save(os.path.join('out_report', 'report.html'), overwrite=True, verbose=False, open_browser=False)
 
 # == CREATE PRODUCT.JSON ==
 add_raw_info_to_product(product_items, raw)
